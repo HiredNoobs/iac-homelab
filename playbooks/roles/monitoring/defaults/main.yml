@@ -1,7 +1,7 @@
 # Bump both together, the checksum is the linux-amd64 tarball's from the release's sha256sums.txt.
 # renovate: datasource=github-releases depName=prometheus/node_exporter extractVersion=^v(?<version>.+)$
-node_exporter_version: "1.12.1"
-node_exporter_sha256: "b51d8a76aa2a9156a55d501aca6276fae09e262259a5e4e831d2c2222f084e63"
+node_exporter_version: "1.13.1"
+node_exporter_sha256: "5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477"
 node_exporter_user: "node_exporter"
 node_exporter_install_dir: "/usr/local/bin"
 node_exporter_textfile_dir: "/var/lib/node_exporter/textfile"
