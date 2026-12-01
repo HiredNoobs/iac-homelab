@@ -7,6 +7,9 @@
 #   and only when the owner started the run: opening or updating their own pull request, or
 #   adding a label to someone else's (Renovate's) once they've read it. The plan runs the pull
 #   request's Terraform code with the credentials, which is why that read matters.
+# - drift: daily (schedule), or from the Actions tab (workflow_dispatch, master only), planning
+#   master to find changes made outside Terraform (Proxmox's UI, ...) or a failed apply: the
+#   TerraformDrift alerts (iac-k8s).
 #
 # A workflow on any other branch, whoever pushed it, gets nothing from Vault. The gitops and vault
 # roots are never applied here. build.sh clusters still works from a workstation (and runs
@@ -32,6 +35,10 @@ on:
       - terraform/modules/proxmox-metrics/**
       - .forgejo/workflows/clusters.yml
       - .forgejo/scripts/clusters.sh
+  # Daily at 05:00 UTC, after Renovate's runs.
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
 
 env:
   # The same version as required_version in each Terraform root (and lint.yml).
@@ -92,3 +99,30 @@ jobs:
 
       - name: Apply
         run: bash trusted/.forgejo/scripts/clusters.sh apply trusted
+
+  drift:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: docker
+    enable-openid-connect: true
+    env:
+      # vmagent's InfluxDB endpoint, which only lets the runner and the Proxmox hosts in (iac-k8s
+      # metrics-route.yaml).
+      METRICS_URL: https://metrics.hirednoobs.com/influx/api/v2/write
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends jq unzip
+
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git init -q trusted
+          git -C trusted -c http.extraHeader="Authorization: Basic $auth" \
+            fetch -q --depth 1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git -C trusted checkout -q FETCH_HEAD
+
+      - name: Drift
+        run: bash trusted/.forgejo/scripts/clusters.sh drift trusted
