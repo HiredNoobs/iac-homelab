@@ -4,15 +4,22 @@
 #
 #   clusters.sh plan <checkout>    plan the clusters root in <checkout> (a pull request's head)
 #   clusters.sh apply <checkout>   plan, then apply exactly that plan (master)
+#   clusters.sh drift <checkout>   plan master, and push how many changes it has to METRICS_URL
 #
 # The workflow always runs master's copy of this script, checked out apart from the code it
-# plans. Needs TERRAFORM_VERSION, TERRAFORM_SHA256 and VAULT_ADDR (the workflow's env), curl, jq
-# and unzip, and the job's ID token request variables (enable-openid-connect).
+# plans. Needs TERRAFORM_VERSION, TERRAFORM_SHA256, VAULT_ADDR and, for drift, METRICS_URL (the
+# workflow's env); curl, jq and unzip; and the job's ID token request variables
+# (enable-openid-connect).
 #
 # The credentials come from Vault for this run only: the job's ID token logs in to auth/forgejo
-# as clusters-plan or clusters-apply, which only accept the runs they're for (terraform/vault),
-# and the Vault token is revoked straight after. They're masked in the log, passed to Terraform
-# alone, and never written to disk or to the job's environment files.
+# as clusters-plan, clusters-apply or clusters-drift, which only accept the runs they're for
+# (terraform/vault), and the Vault token is revoked straight after. They're masked in the log,
+# passed to Terraform alone, and never written to disk or to the job's environment files.
+#
+# drift's result is an InfluxDB line for vmagent (iac-k8s, rules/terraform.yml), sent however
+# the run ends: terraform_drift,root=clusters changes=<resources and outputs a plan would
+# change>,failed=<1 if the plan didn't finish>. The job fails when there are changes, so the run
+# shows red too; its log has the plan.
 
 set -euo pipefail
 
@@ -21,13 +28,26 @@ set -euo pipefail
 
 action="${1:-}"
 checkout="${2:-}"
-if [[ ! "$action" =~ ^(plan|apply)$ || ! -d "$checkout/terraform/clusters" ]]; then
-  echo "Usage: $(basename "$0") <plan|apply> <checkout>"
+if [[ ! "$action" =~ ^(plan|apply|drift)$ || ! -d "$checkout/terraform/clusters" ]]; then
+  echo "Usage: $(basename "$0") <plan|apply|drift> <checkout>"
   exit 1
+fi
+if [[ "$action" == "drift" ]]; then
+  : "${METRICS_URL:?}"
 fi
 
 tmp=$(mktemp -d)
 vault_token=""
+reported=""
+
+# drift's result for vmagent. A push that fails only loses this run's result:
+# TerraformDriftCheckMissing fires once a day has gone without one.
+function report {
+  local changes="$1" failed="$2"
+  reported=1
+  curl -fsS -o /dev/null --data-binary "terraform_drift,root=clusters changes=$changes,failed=$failed" "$METRICS_URL" ||
+    echo "Couldn't push the result to $METRICS_URL"
+}
 
 function revoke_vault_token {
   if [[ -n "$vault_token" ]]; then
@@ -36,9 +56,12 @@ function revoke_vault_token {
   fi
 }
 
-# The plan file holds secrets too.
+# The plan file holds secrets too. A drift run that stopped before its result is a failed one.
 function cleanup {
   revoke_vault_token
+  if [[ "$action" == "drift" && -z "$reported" ]]; then
+    report 0 1
+  fi
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -100,10 +123,28 @@ unset pm_password pg_password
 tf init -lockfile=readonly
 
 # A workstation's run holds the state's lock: wait for it rather than fail.
-if [[ "$action" == "plan" ]]; then
-  tf plan -lock-timeout=15m
-else
-  tf plan -lock-timeout=15m -out="$tmp/tfplan"
-  # One at a time so Talos upgrades don't take down several nodes at once (as build.sh).
-  tf apply -lock-timeout=15m -parallelism=1 "$tmp/tfplan"
-fi
+case "$action" in
+  plan)
+    tf plan -lock-timeout=15m
+    ;;
+  apply)
+    tf plan -lock-timeout=15m -out="$tmp/tfplan"
+    # One at a time so Talos upgrades don't take down several nodes at once (as build.sh).
+    tf apply -lock-timeout=15m -parallelism=1 "$tmp/tfplan"
+    ;;
+  drift)
+    # 0: nothing to change, 2: changes, anything else: the plan failed.
+    status=0
+    tf plan -lock-timeout=15m -detailed-exitcode -out="$tmp/tfplan" || status=$?
+    if [[ "$status" -eq 0 ]]; then
+      report 0 0
+    elif [[ "$status" -eq 2 ]]; then
+      changes=$(tf show -json "$tmp/tfplan" | jq '
+        [(.resource_changes // [])[].change.actions, (.output_changes // {})[].actions]
+        | map(select(. != ["no-op"] and . != ["read"])) | length')
+      report "$changes" 0
+      echo "The plan has $changes changes: master and the clusters have drifted apart."
+    fi
+    exit "$status"
+    ;;
+esac

@@ -168,6 +168,25 @@ resource "vault_jwt_auth_backend_role" "clusters_plan" {
   token_max_ttl     = 600
 }
 
+# Checking for drift: master's workflow and code, planned daily (schedule) or from the Actions
+# tab (workflow_dispatch; a branch's run has its own workflow_ref and ref). Forgejo starts the
+# scheduled runs, not a user, so no actor is bound and sub names the login instead.
+resource "vault_jwt_auth_backend_role" "clusters_drift" {
+  backend           = vault_jwt_auth_backend.forgejo.path
+  role_name         = "clusters-drift"
+  role_type         = "jwt"
+  user_claim        = "sub"
+  bound_audiences   = [var.vault_address]
+  bound_claims_type = "string"
+  bound_claims = merge(
+    { for claim, value in local.clusters_workflow : claim => value if claim != "actor" },
+    { event_name = "schedule,workflow_dispatch" },
+  )
+  token_policies = [vault_policy.ci_clusters.name]
+  token_ttl      = 600
+  token_max_ttl  = 600
+}
+
 # -----------------------------------------------------
 # Backups
 # -----------------------------------------------------
