@@ -113,13 +113,14 @@ resource "vault_jwt_auth_backend" "forgejo" {
 }
 
 locals {
-  iac_homelab = "${var.forgejo_owner}/iac-homelab"
+  iac_homelab            = "${var.forgejo_owner}/iac-homelab"
+  clusters_workflow_file = "${local.iac_homelab}/.forgejo/workflows/clusters.yml"
 
   # The clusters workflow as master has it: pushes to master and pull_request_target runs both
   # read the workflow from there, a branch's own copy is never it.
   clusters_workflow = {
     repository   = local.iac_homelab
-    workflow_ref = "${local.iac_homelab}/.forgejo/workflows/clusters.yml@refs/heads/master"
+    workflow_ref = "${local.clusters_workflow_file}@refs/heads/master"
     ref          = "refs/heads/master"
     actor        = var.forgejo_owner
   }
@@ -169,8 +170,9 @@ resource "vault_jwt_auth_backend_role" "clusters_plan" {
 }
 
 # Checking for drift: master's workflow and code, planned daily (schedule) or from the Actions
-# tab (workflow_dispatch; a branch's run has its own workflow_ref and ref). Forgejo starts the
-# scheduled runs, not a user, so no actor is bound and sub names the login instead.
+# tab (workflow_dispatch; a branch's run has its own workflow_ref and ref). Scheduled runs name
+# the branch without refs/heads/ (ref master, workflow_ref ...@master). Forgejo starts them, not
+# a user, so no actor is bound and sub names the login instead.
 resource "vault_jwt_auth_backend_role" "clusters_drift" {
   backend           = vault_jwt_auth_backend.forgejo.path
   role_name         = "clusters-drift"
@@ -178,10 +180,12 @@ resource "vault_jwt_auth_backend_role" "clusters_drift" {
   user_claim        = "sub"
   bound_audiences   = [var.vault_address]
   bound_claims_type = "string"
-  bound_claims = merge(
-    { for claim, value in local.clusters_workflow : claim => value if claim != "actor" },
-    { event_name = "schedule,workflow_dispatch" },
-  )
+  bound_claims = {
+    repository   = local.iac_homelab
+    workflow_ref = "${local.clusters_workflow_file}@refs/heads/master,${local.clusters_workflow_file}@master"
+    ref          = "refs/heads/master,master"
+    event_name   = "schedule,workflow_dispatch"
+  }
   token_policies = [vault_policy.ci_clusters.name]
   token_ttl      = 600
   token_max_ttl  = 600
