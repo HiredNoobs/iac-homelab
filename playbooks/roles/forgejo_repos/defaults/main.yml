@@ -33,6 +33,7 @@ forgejo_repos:
     protection:
       enable_status_check: true
       status_check_contexts: ["Lint / lint (push)"]
+      enable_push: true
       enable_push_whitelist: true
       push_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
       enable_merge_whitelist: true
