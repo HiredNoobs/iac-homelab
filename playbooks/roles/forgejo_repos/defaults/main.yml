@@ -27,10 +27,16 @@ forgejo_repos:
   - name: iac-k8s
     github: HiredNoobs/iac-k8s
     # A pull request (Renovate's, a branch's) merges once lint passed on its head commit: merging
-    # is a deploy (Flux applies master). Direct pushes to master are still allowed.
+    # is a deploy (Flux applies master). Only the owner pushes to master or merges: the bots are
+    # Write collaborators (flux-bot for commit statuses, renovate-bot for its branches), and either
+    # token pushing to master would be cluster-admin.
     protection:
       enable_status_check: true
       status_check_contexts: ["Lint / lint (push)"]
+      enable_push_whitelist: true
+      push_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
+      enable_merge_whitelist: true
+      merge_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
 
 # Repository settings (the API's edit repo fields) on every repo above, kept as set here.
 # Merging a pull request deletes its branch unless unticked.
