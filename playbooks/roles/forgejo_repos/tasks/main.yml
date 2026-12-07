@@ -1,5 +1,5 @@
-# The IaC repos (Forgejo upstream, push-mirrored to GitHub), through Forgejo's API. Only creates
-# what's missing, changes made in the UI afterwards are kept.
+# The IaC repos (Forgejo upstream, some push-mirrored to GitHub), through Forgejo's API. Only
+# creates what's missing, changes made in the UI afterwards are kept.
 - name: Read API tokens
   set_fact:
     forgejo_repos_headers:
@@ -44,11 +44,31 @@
   loop: "{{ forgejo_repos_checks.results }}"
   loop_control:
     label: "{{ item.item.name }}"
-  when: item.status == 404
+  when: item.status == 404 and item.item.github is defined
   changed_when: true
   no_log: "{{ not (show_secrets | bool) }}"
 
-# Read again: a repo imported above wasn't there to check.
+# Empty, for a clone to be pushed to (a restored backup replaces it). Created as the token's user,
+# the owner.
+- name: Create the repos only on Forgejo
+  uri:
+    url: "{{ forgejo_repos_api }}/user/repos"
+    method: POST
+    headers: "{{ forgejo_repos_headers }}"
+    body_format: json
+    body:
+      name: "{{ item.item.name }}"
+      default_branch: master
+      private: true
+    status_code: 201
+  loop: "{{ forgejo_repos_checks.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.status == 404 and item.item.github is not defined
+  changed_when: true
+  no_log: "{{ not (show_secrets | bool) }}"
+
+# Read again: a repo imported or created above wasn't there to check.
 - name: Read the repos' settings
   uri:
     url: "{{ forgejo_repos_api }}/repos/{{ forgejo_repos_owner }}/{{ item.name }}"
@@ -78,7 +98,7 @@
   uri:
     url: "{{ forgejo_repos_api }}/repos/{{ forgejo_repos_owner }}/{{ item.name }}/push_mirrors"
     headers: "{{ forgejo_repos_headers }}"
-  loop: "{{ forgejo_repos }}"
+  loop: "{{ forgejo_repos | selectattr('github', 'defined') | list }}"
   loop_control:
     label: "{{ item.name }}"
   register: forgejo_repos_mirrors

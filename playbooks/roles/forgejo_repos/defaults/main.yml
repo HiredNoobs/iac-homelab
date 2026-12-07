@@ -9,9 +9,10 @@ forgejo_repos_github_token_file: "{{ bootstrap_secrets_dir }}/github-mirror-toke
 
 forgejo_repos_owner: "{{ admin_user | default('hirednoobs') }}"
 
-# Forgejo is the upstream, every push is mirrored to the GitHub repo (owner/name). protection: the
-# default branch's settings (the API's branch protection fields) on top of no force pushes or
-# deletion, kept as set here.
+# Forgejo is the upstream. github: the GitHub repo (owner/name) it's imported from when missing and
+# push-mirrored to; a repo without one is only on Forgejo, and created empty when missing.
+# protection: the default branch's settings (the API's branch protection fields) on top of no force
+# pushes or deletion, kept as set here.
 forgejo_repos:
   - name: iac-homelab
     github: HiredNoobs/iac-homelab
@@ -30,6 +31,17 @@ forgejo_repos:
     # is a deploy (Flux applies master). Only the owner pushes to master or merges: the bots are
     # Write collaborators (flux-bot for commit statuses, renovate-bot for its branches), and either
     # token pushing to master would be cluster-admin.
+    protection:
+      enable_status_check: true
+      status_check_contexts: ["Lint / lint (push)"]
+      enable_push: true
+      enable_push_whitelist: true
+      push_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
+      enable_merge_whitelist: true
+      merge_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
+  - name: stack-media
+    # Merging is a deploy: doco-cd on the NAS pulls master and runs it with root-equivalent rights
+    # there. As iac-k8s, only the owner pushes to master or merges, once lint passed.
     protection:
       enable_status_check: true
       status_check_contexts: ["Lint / lint (push)"]
