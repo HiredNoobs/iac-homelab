@@ -40,8 +40,7 @@ forgejo_repos:
       enable_merge_whitelist: true
       merge_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
   - name: stack-media
-    # Merging is a deploy: doco-cd on the NAS pulls master and runs it with root-equivalent rights
-    # there. As iac-k8s, only the owner pushes to master or merges, once lint passed.
+    # As iac-k8s, only the owner pushes to master or merges, once lint passed.
     protection:
       enable_status_check: true
       status_check_contexts: ["Lint / lint (push)"]
