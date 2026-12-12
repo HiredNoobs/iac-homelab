@@ -2,8 +2,8 @@
 # vector-<version>-SHA256SUMS. Keep it the version iac-k8s' Vector runs
 # (apps/base/vector/daemonset.yaml).
 # renovate: datasource=github-releases depName=vectordotdev/vector extractVersion=^v(?<version>.+)$
-vector_version: "0.62.0"
-vector_sha256: "b5398c254d06baa63aaa92b0bce1bc44040f0ccd7bdf3a4b472bb5511199bdf4"
+vector_version: "0.63.0"
+vector_sha256: "e895864f73aecf91aa0dd568715cbe7baa95746cd04480200e66157a832a1bcd"
 
 # The cluster's Vector, through the Gateway (iac-k8s apps/base/vector/journald-route.yaml, which
 # only lets the prx-999 VMs in).
