@@ -54,7 +54,7 @@
       "description": "Talos and Kubernetes: one minor version at a time, each applied when merged",
       "matchPackageNames": ["siderolabs/talos", "kubernetes/kubernetes"],
       "separateMultipleMinor": true,
-      "prBodyNotes": ["**Before merging:** check the Talos support matrix, then add a label to this PR to run the clusters plan (Actions), and read it. Merging upgrades the cluster: the clusters workflow applies it, one node at a time. Once it's applied, merge [tools-bin's PR](https://github.com/HiredNoobs/tools-bin/pulls?q=is%3Apr+{{{depName}}}), which bumps talosctl/kubectl in `context-setup` (the management VMs get them with `mgmt.yml`). For Kubernetes, also bump `KUBERNETES_VERSION` (and the schemas commit) in iac-k8s's lint.yml."]
+      "prBodyNotes": ["**Before merging:** check the Talos support matrix, then add a label to this PR to run the clusters plan (Actions), and read it. Merging upgrades the cluster: the clusters workflow applies it, one node at a time."]
     },
     {
       "matchPackageNames": ["forgejo/forgejo"],
@@ -80,11 +80,15 @@
     {
       "description": "Checks before and after merging and applying (prBodyNotes add up across rules)",
       "matchPackageNames": ["siderolabs/talos"],
-      "prBodyNotes": ["**Before merging** (each node is drained and rebooted): every Longhorn volume healthy and every node schedulable (a drain waits on a volume's last healthy copy), Grafana Control plane → Etcd Cluster Overview healthy, then a system backup:\n```sh\nkubectl -n longhorn-system get volumes.longhorn.io,nodes.longhorn.io\ndeployment longhorn_backup\n```", "**After merging**, once the clusters apply run has finished:\n```sh\nkubectl get nodes -o wide   # all Ready, the new Talos version (OS-IMAGE)\nkubectl -n longhorn-system get volumes.longhorn.io,nodes.longhorn.io\nkubectl -n falco rollout status ds/falco --timeout=10m   # a pod on every node\nflux get kustomizations   # all Ready\n```\n`apps` shows not ready while the nodes drain, until every app is back."]
+      "prBodyNotes": ["Each node is drained and rebooted: every Longhorn volume healthy and every node schedulable (a drain waits on a volume's last healthy copy), Grafana Control plane → Etcd Cluster Overview healthy, then a system backup:\n```sh\nkubectl -n longhorn-system get volumes.longhorn.io,nodes.longhorn.io\ndeployment longhorn_backup\n```", "**After merging**, once the clusters apply run has finished:\n```sh\nkubectl get nodes -o wide   # all Ready, the new Talos version (OS-IMAGE)\nkubectl -n longhorn-system get volumes.longhorn.io,nodes.longhorn.io\nkubectl -n falco rollout status ds/falco --timeout=10m   # a pod on every node\nflux get kustomizations   # all Ready\n```\n`apps` is Ready only once every app is, so it shows not ready while the nodes drain."]
     },
     {
       "matchPackageNames": ["kubernetes/kubernetes"],
-      "prBodyNotes": ["**Before merging:**\n```sh\nkubectl get nodes -o wide   # all Ready\nkubectl -n kube-system get ds   # only cilium\n```", "**After merging**, once the clusters apply run has finished:\n```sh\nkubectl get nodes -o wide   # all on the new version\nkubectl -n kube-system get ds   # still only cilium: Cilium replaces kube-proxy\nflux get kustomizations         # all Ready\n```\nGrafana Control plane → API Server and Etcd Cluster Overview healthy; KubeDeprecatedAPIUsed quiet."]
+      "prBodyNotes": ["Every node Ready, and no kube-proxy:\n```sh\nkubectl get nodes -o wide      # all Ready\nkubectl -n kube-system get ds   # only cilium\n```", "**After merging**, once the clusters apply run has finished:\n```sh\nkubectl get nodes -o wide      # all on the new version\nkubectl -n kube-system get ds   # still only cilium: Cilium replaces kube-proxy\nflux get kustomizations         # all Ready\n```\nGrafana Control plane → API Server and Etcd Cluster Overview healthy; KubeDeprecatedAPIUsed quiet."]
+    },
+    {
+      "matchPackageNames": ["siderolabs/talos", "kubernetes/kubernetes"],
+      "prBodyNotes": ["Once it's applied, merge [tools-bin's PR](https://github.com/HiredNoobs/tools-bin/pulls?q=is%3Apr+{{{depName}}}), which bumps talosctl/kubectl in `context-setup` (the management VMs get them with `mgmt.yml`). For Kubernetes, also bump `KUBERNETES_VERSION` (and the schemas commit) in iac-k8s's lint.yml."]
     },
     {
       "matchPackageNames": ["forgejo/forgejo"],
@@ -103,7 +107,7 @@
       "description": "The Terraform providers",
       "matchManagers": ["terraform"],
       "matchDepTypes": ["provider", "required_provider"],
-      "prBodyNotes": ["**Before merging:** a provider bump should change nothing. Add a label to this PR to run the clusters plan (Actions), and read it. CI never plans the gitops and vault roots: run `terraform init -upgrade && terraform plan` in those by hand. TerraformDrift quiet, so the apply after merging changes nothing else.", "**After merging:** the clusters apply run (Actions) applies no changes."]
+      "prBodyNotes": ["**Before merging:** a provider bump should change nothing: add a label to this PR to run the clusters plan (Actions), and read it. CI never plans the gitops and vault roots, run `terraform init -upgrade && terraform plan` in those by hand. TerraformDrift quiet, so the apply after merging changes nothing else.", "**After merging:** the clusters apply run (Actions) applies no changes."]
     },
     {
       "matchPackageNames": ["prometheus/node_exporter"],
