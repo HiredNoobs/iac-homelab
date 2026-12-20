@@ -49,7 +49,7 @@ clusters = {
 
         cores  = 4
         memory = 12288
-        disk   = 40
+        disk   = 80
 
         longhorn_disk = 100
       }
@@ -60,7 +60,7 @@ clusters = {
 
         cores  = 4
         memory = 12288
-        disk   = 40
+        disk   = 80
 
         longhorn_disk = 100
       }
@@ -82,7 +82,7 @@ clusters = {
 
         cores  = 4
         memory = 12288
-        disk   = 40
+        disk   = 80
 
         longhorn_disk = 100
       }
@@ -93,7 +93,7 @@ clusters = {
 
         cores  = 4
         memory = 12288
-        disk   = 40
+        disk   = 80
 
         longhorn_disk = 100
       }
@@ -115,7 +115,7 @@ clusters = {
 
         cores  = 4
         memory = 12288
-        disk   = 40
+        disk   = 80
 
         longhorn_disk = 100
       }
@@ -126,7 +126,7 @@ clusters = {
 
         cores  = 4
         memory = 12288
-        disk   = 40
+        disk   = 80
 
         longhorn_disk = 100
       }

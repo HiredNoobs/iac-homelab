@@ -204,7 +204,8 @@ data "talos_machine_configuration" "node" {
           # it. Until the CSR is approved the kubelet has no serving certificate (no logs/exec).
           serverTLSBootstrap = true
           # Unused images are removed from 70% disk use down to 60% (the kubelet's defaults are
-          # 85 and 80): upgrades leave the old images behind, and the system disks are small.
+          # 85 and 80): upgrades leave the old images behind, and cleanup starts well before the
+          # kubelet evicts pods at 85% image filesystem use.
           imageGCHighThresholdPercent = 70
           imageGCLowThresholdPercent  = 60
         }
