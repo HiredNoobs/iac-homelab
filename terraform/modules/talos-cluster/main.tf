@@ -6,9 +6,6 @@ terraform {
     talos = {
       source = "siderolabs/talos"
     }
-    local = {
-      source = "hashicorp/local"
-    }
   }
 }
 
@@ -359,15 +356,4 @@ data "talos_client_configuration" "this" {
   client_configuration = talos_machine_secrets.this.client_configuration
   endpoints            = local.control_plane_ips
   nodes                = [for name in sort(keys(var.nodes)) : local.ips[name]]
-}
-
-# The talosconfig was a file written by Terraform. It's an output now (build.sh writes the file),
-# so the state doesn't depend on the machine that applied it (CI and workstations). Forgotten, not
-# deleted: the file stays where it is.
-removed {
-  from = local_sensitive_file.talosconfig
-
-  lifecycle {
-    destroy = false
-  }
 }
