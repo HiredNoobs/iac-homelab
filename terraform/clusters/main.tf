@@ -91,11 +91,6 @@ module "metrics_server" {
   enabled = var.metrics_server_enabled
 }
 
-moved {
-  from = proxmox_metrics_server.vmagent
-  to   = module.metrics_server.proxmox_metrics_server.this
-}
-
 # -----------------------------------------------------
 # Proxmox hosts
 # -----------------------------------------------------
@@ -106,20 +101,4 @@ module "proxmox_apt" {
   for_each = toset(local.proxmox_nodes)
 
   node_name = each.key
-}
-
-# -----------------------------------------------------
-# Ansible
-# -----------------------------------------------------
-
-# No hosts, the management VMs are in the gitops root. build.sh writes
-# playbooks/inventory/clusters.generated.yml from the outputs (ansible_vars, talosconfigs), so
-# mgmt.yml can copy the talosconfigs to them. It was a file written by Terraform: forgotten, not
-# deleted, like the talosconfigs (modules/talos-cluster).
-removed {
-  from = local_file.ansible_inventory
-
-  lifecycle {
-    destroy = false
-  }
 }

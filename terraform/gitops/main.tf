@@ -57,11 +57,6 @@ module "metrics_server" {
   enabled = var.metrics_server_enabled
 }
 
-moved {
-  from = proxmox_metrics_server.vmagent
-  to   = module.metrics_server.proxmox_metrics_server.this
-}
-
 # -----------------------------------------------------
 # Proxmox host
 # -----------------------------------------------------
