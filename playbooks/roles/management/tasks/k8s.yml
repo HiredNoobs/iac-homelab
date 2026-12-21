@@ -9,8 +9,8 @@
   register: management_tools
   changed_when: "'Installing' in management_tools.stderr"
 
-# The talosconfigs are written by Terraform on the Ansible controller (talosconfigs in the
-# generated inventory), context-setup generates the kubeconfigs from them on this host.
+# build.sh writes the talosconfigs on the Ansible controller (talosconfigs in the inventory it
+# generates), context-setup generates the kubeconfigs from them on this host.
 - name: Ensure talos contexts directory exists
   file:
     path: "/home/{{ management_username }}/.talos/contexts"

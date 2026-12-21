@@ -3,9 +3,31 @@
 - name: Read API tokens
   set_fact:
     forgejo_repos_headers:
-      Authorization: "token {{ lookup('file', forgejo_repos_token_file) }}"
+      Authorization: "token {{ lookup('file', forgejo_repos_token_file) if forgejo_repos_token_file is file else '' }}"
     forgejo_repos_github_token: "{{ lookup('file', forgejo_repos_github_token_file) }}"
   no_log: "{{ not (show_secrets | bool) }}"
+
+# A new Forgejo knows no token until its backup is restored or one is created.
+- name: Check Forgejo accepts the API token
+  uri:
+    url: "{{ forgejo_repos_api }}/user"
+    headers: "{{ forgejo_repos_headers }}"
+    status_code: [200, 401]
+  register: forgejo_repos_user
+  no_log: "{{ not (show_secrets | bool) }}"
+
+- name: Leave the repos without a token
+  when: forgejo_repos_user.status == 401
+  block:
+    - name: Forgejo doesn't accept the API token
+      debug:
+        msg: >-
+          Forgejo doesn't accept the token in secrets/{{ forgejo_repos_token_file | basename }}, or
+          there is none, so its repos aren't set up: restore Forgejo or create a token
+          (docs/rebuild.md), and run forgejo-repos.yml again.
+
+    - name: Stop here
+      meta: end_host
 
 - name: Check for the repos
   uri:

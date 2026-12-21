@@ -1,5 +1,6 @@
 ---
-# After forgejo.yml. Needs the forgejo-api-token and github-mirror-token bootstrap secrets.
+# After forgejo.yml. Needs the forgejo-api-token and github-mirror-token bootstrap secrets, and
+# says so when Forgejo doesn't accept the first.
 - hosts: git
   become: yes
   gather_facts: false
