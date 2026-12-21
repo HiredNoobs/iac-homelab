@@ -5,7 +5,7 @@
 | Workflow | Runs for | Does |
 | --- | --- | --- |
 | ``lint.yml`` | Every push. No credentials. | fmt, validate, Ansible syntax, shellcheck. |
-| ``clusters.yml`` | Pull requests and merges touching ``terraform/clusters/``, ``terraform/modules/talos-cluster/`` or itself; daily at 05:00 UTC, or from the Actions tab. | A pull request: ``terraform plan`` (read it in the job's log). A merge into ``master``: plan and apply, ``-parallelism=1``. Daily: plan ``master`` for drift. |
+| ``clusters.yml`` | Pull requests and merges touching ``terraform/clusters/``, the modules it uses (``talos-cluster``, ``proxmox-metrics``), ``clusters.sh``, or itself; daily at 05:00 UTC, or from the Actions tab. | A pull request: ``terraform plan`` (read it in the job's log). A merge into ``master``: plan and apply, ``-parallelism=1``. Daily: plan ``master`` for drift. |
 
 **CI credentials are in Vault, not in Forgejo.** Forgejo gives a repo's secrets to the workflows of any pushed branch, so anyone who can push (Renovate's bot too) could read them with a workflow of their own. Instead, the clusters workflow logs in to Vault with the ID token Forgejo signs for each job (``enable-openid-connect``), and Vault (``terraform/vault``, ``auth/forgejo``) checks the token's claims, which a workflow can't change:
 
