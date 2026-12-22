@@ -49,6 +49,14 @@ forgejo_repos:
       push_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
       enable_merge_whitelist: true
       merge_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
+  - name: renovate
+    # Only the owner pushes to master or merges.
+    protection:
+      enable_push: true
+      enable_push_whitelist: true
+      push_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
+      enable_merge_whitelist: true
+      merge_whitelist_usernames: ["{{ forgejo_repos_owner }}"]
 
 # Repository settings (the API's edit repo fields) on every repo above, kept as set here.
 # Merging a pull request deletes its branch unless unticked.
