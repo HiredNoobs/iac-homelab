@@ -322,7 +322,8 @@ ephemeral "talos_cluster_kubeconfig" "this" {
 }
 
 # Applies the config (installing from maintenance mode on first boot) and upgrades
-# the OS when installer_image changes. Use -parallelism=1 so nodes upgrade one at a time.
+# the OS when installer_image changes. Use -parallelism=1 so nodes upgrade one at a time. That
+# doesn't wait for the pods and volumes to recover in between, clusters.sh does.
 resource "talos_machine" "node" {
   for_each = var.nodes
 

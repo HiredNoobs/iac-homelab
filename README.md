@@ -61,6 +61,6 @@ Defined in ``terraform/clusters/clusters.auto.tfvars``, keyed by the tools-bin c
 
 Renovate (the renovate repo) opens a pull request for each, a version and its checksum together: Talos and Kubernetes (``talos_version``, ``kubernetes_version``, a minor at a time), Terraform and its providers with the lock files, the roles' Vault, Forgejo, forgejo-runner, node_exporter and Vector, the lint tools and ansible-core. A clusters change is applied by merging it (see [CI](docs/ci.md)), the rest with ``build.sh`` afterwards.
 
-- Talos: the nodes are upgraded in place one at a time. Don't change ``talos_contract``.
+- Talos: the nodes are upgraded in place one at a time, by CI, which waits for the cluster to recover between them. Don't change ``talos_contract``.
 - A Vault restart seals it, unseal it after ``./build.sh gitops``.
 - By hand: a role's version and checksum in its ``defaults/main.yml``, the lint tools' in ``.forgejo/workflows/lint.yml``, ansible-core in ``.forgejo/requirements-lint.in`` (then regenerate ``requirements-lint.txt``, see its header), a provider's version then ``terraform init -upgrade`` and ``terraform providers lock -platform=linux_amd64``.
