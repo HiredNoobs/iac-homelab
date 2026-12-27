@@ -24,6 +24,7 @@ on:
       - terraform/clusters/**
       - terraform/modules/talos-cluster/**
       - terraform/modules/proxmox-metrics/**
+      - terraform/modules/proxmox-apt/**
       - .forgejo/workflows/clusters.yml
       - .forgejo/scripts/clusters.sh
   push:
@@ -33,6 +34,7 @@ on:
       - terraform/clusters/**
       - terraform/modules/talos-cluster/**
       - terraform/modules/proxmox-metrics/**
+      - terraform/modules/proxmox-apt/**
       - .forgejo/workflows/clusters.yml
       - .forgejo/scripts/clusters.sh
   # Daily at 05:00 UTC, after Renovate's runs.
