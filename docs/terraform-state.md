@@ -5,7 +5,7 @@
 | Root | State | Copies |
 | --- | --- | --- |
 | ``clusters``, ``vault`` | Postgres on the git VM, database ``terraform``, one schema per root (the ``pg`` backend). | The git VM copies each state to the NAS within the hour of a change. |
-| ``gitops`` | ``terraform/gitops/terraform.tfstate`` on the machine running ``build.sh``, git ignored. Applying this root can rebuild the git VM, so its state can't live there. | ``build.sh gitops`` copies it to the NAS after each apply. |
+| ``gitops`` | ``terraform/gitops/terraform.tfstate`` on the machine running ``build.sh``, git ignored. Applying this root can rebuild the git VM, so its state can't live there. | ``build.sh gitops`` copies it to the NAS after each apply, failed ones too. |
 
 The vault root could keep its state with gitops, but applying it never touches a VM, so Postgres is safe. Only the clusters root is ever applied by CI.
 
