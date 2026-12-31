@@ -35,12 +35,15 @@
     state: directory
     mode: '0755'
 
+# Docker Hub images come from Google's mirror of it, or Docker Hub when it doesn't have one:
+# anonymous pulls there share a limit with every other machine on the network. The digests pinned
+# in the workflows and labels are checked either way.
 # Restarting Docker stops the jobs running at the time.
-- name: Put containers in the job slice
+- name: Deploy Docker config
   copy:
     dest: /etc/docker/daemon.json
     mode: '0644'
-    content: "{{ {'cgroup-parent': 'ci-jobs.slice'} | to_nice_json }}\n"
+    content: "{{ {'cgroup-parent': 'ci-jobs.slice', 'registry-mirrors': ['https://mirror.gcr.io']} | to_nice_json }}\n"
   notify: restart docker
 
 - name: Enable Docker
