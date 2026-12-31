@@ -41,6 +41,9 @@ systemctl stop forgejo
 restic restore latest --target /restore
 rsync -a --delete /restore/var/lib/forgejo/ /var/lib/forgejo/
 rsync -a --delete /restore/etc/forgejo/secrets/ /etc/forgejo/secrets/
+# The backup keeps user IDs, and git's can differ on a new VM.
+chown -R git:git /var/lib/forgejo
+chown -R root:git /etc/forgejo/secrets
 sudo -u postgres dropdb forgejo
 sudo -u postgres createdb --owner git --encoding UTF8 --locale C.UTF-8 --template template0 forgejo
 sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 -d forgejo < /restore/var/lib/forgejo-backup/forgejo.sql

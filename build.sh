@@ -68,7 +68,7 @@ function usage {
 }
 
 function run_terraform {
-  local confirm
+  local confirm applied=0
 
   cd "$HERE/terraform/$ROOT" || exit 1
 
@@ -85,14 +85,16 @@ function run_terraform {
   if [[ "$confirm" =~ ^[Yy]$ ]]; then
     echo "Applying terraform changes"
     # One at a time so Talos upgrades don't take down several nodes at once.
-    terraform apply -parallelism=1 tfplan || exit 1
+    terraform apply -parallelism=1 tfplan || applied=$?
   else
     echo "Skipping build."
     exit 0
   fi
 
-  [[ "$ROOT" == "clusters" ]] && write_cluster_files
+  # A failed apply has still changed the state.
   [[ "$ROOT" == "gitops" ]] && copy_gitops_state
+  ((applied == 0)) || exit 1
+  [[ "$ROOT" == "clusters" ]] && write_cluster_files
   cd "$HERE" || exit 1
 }
 
@@ -115,7 +117,7 @@ function write_cluster_files {
 }
 
 # The gitops root's state to the NAS, named like the git VM's copies of the others. A failure
-# doesn't stop the build (the apply is done), but needs fixing: this is the only other copy.
+# doesn't stop the build (the apply has run), but needs fixing: this is the only other copy.
 function copy_gitops_state {
   local name
 
