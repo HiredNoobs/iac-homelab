@@ -86,7 +86,7 @@ variable "talos_contract" {
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 variable "kubernetes_version" {
   type    = string
-  default = "v1.37.4"
+  default = "v1.38.0"
 }
 
 variable "talos_extensions" {
